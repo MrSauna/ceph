@@ -76,6 +76,7 @@ void usage()
   cout << "   --read-pool <poolname>  specify which pool the read balancer should adjust" << std::endl;
   cout << "   --osd-size-aware        account for devices of different sizes, applicable to read mode only" << std::endl;
   cout << "   --vstart                prefix upmap and read output with './bin/'" << std::endl;
+  cout << "   --max-osd               set osdmap max osd" << std::endl;
   exit(1);
 }
 
@@ -189,6 +190,8 @@ int main(int argc, const char **argv)
   bool vstart = false;
   bool osd_size_aware = false;
 
+  int max_osd = -1;
+
   std::string val;
   std::ostringstream err;
   for (std::vector<const char*>::iterator i = args.begin(); i != args.end(); ) {
@@ -301,6 +304,8 @@ int main(int argc, const char **argv)
       vstart = true;
     } else if (ceph_argparse_flag(args, i, "--osd-size-aware", (char*)NULL)) {
       osd_size_aware = true;
+    } else if (ceph_argparse_witharg(args, i, &val, err, "--max-osd", (char*)NULL)) {
+      max_osd = std::stod(val);
     } else {
       ++i;
     }
@@ -424,6 +429,12 @@ int main(int argc, const char **argv)
     cout << "marking OSD@" << marked_up << " as up" << std::endl;
     int id = marked_up;
     osdmap.set_weight(id, CEPH_OSD_IN);
+  }
+
+  if (max_osd >= 0) {
+    cout << "setting osdmap max osd to " << max_osd << std::endl;
+    osdmap.set_max_osd(max_osd);
+    modified = true;
   }
 
   for_each_substr(adjust_crush_weight, ",", [&](auto osd_to_adjust) {
